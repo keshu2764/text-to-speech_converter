@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Text to Speech</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 40px;
+            max-width: 600px;
+            width: 100%;
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 2em;
+        }
+
+        .form-group {
+            margin-bottom: 25px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-weight: 600;
+            font-size: 0.95em;
+        }
+
+        textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 1em;
+            resize: vertical;
+            min-height: 120px;
+            transition: border-color 0.3s;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .controls {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        select {
+            padding: 10px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 0.95em;
+            cursor: pointer;
+            transition: border-color 0.3s;
+        }
+
+        select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .slider-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        input[type="range"] {
+            flex: 1;
+            cursor: pointer;
+        }
+
+        .value-display {
+            min-width: 40px;
+            text-align: center;
+            font-weight: 600;
+            color: #667eea;
+        }
+
+        .buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        button {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .btn-speak {
+            grid-column: 1 / -1;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px;
+            font-size: 1.1em;
+        }
+
+        .btn-speak:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-speak:active:not(:disabled) {
+            transform: translateY(0);
+        }
+
+        .btn-pause {
+            background: #ffc107;
+            color: #333;
+        }
+
+        .btn-pause:hover:not(:disabled) {
+            background: #ffb300;
+            transform: translateY(-2px);
+        }
+
+        .btn-stop {
+            background: #f44336;
+            color: white;
+        }
+
+        .btn-stop:hover:not(:disabled) {
+            background: #da190b;
+            transform: translateY(-2px);
+        }
+
+        .btn-resume {
+            background: #4caf50;
+            color: white;
+        }
+
+        .btn-resume:hover:not(:disabled) {
+            background: #388e3c;
+            transform: translateY(-2px);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .status {
+            text-align: center;
+            padding: 12px;
+            border-radius: 8px;
+            font-weight: 600;
+            margin-top: 15px;
+            display: none;
+        }
+
+        .status.active {
+            display: block;
+        }
+
+        .status.speaking {
+            background: #c8e6c9;
+            color: #2e7d32;
+        }
+
+        .status.paused {
+            background: #ffe0b2;
+            color: #e65100;
+        }
+
+        .status.stopped {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        @media (max-width: 500px) {
+            .container {
+                padding: 25px;
+            }
+
+            h1 {
+                font-size: 1.5em;
+                margin-bottom: 20px;
+            }
+
+            .controls {
+                grid-template-columns: 1fr;
+            }
+
+            .buttons {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔊 Text to Speech</h1>
+
+        <div class="form-group">
+            <label for="textInput">Enter Your Text:</label>
+            <textarea id="textInput" placeholder="Type the text you want to hear..."></textarea>
+        </div>
+
+        <div class="controls">
+            <div>
+                <label for="voiceSelect">Voice:</label>
+                <select id="voiceSelect"></select>
+            </div>
+
+            <div>
+                <label for="speedSelect">Speed:</label>
+                <div class="slider-group">
+                    <input type="range" id="speedSelect" min="0.5" max="2" step="0.1" value="1">
+                    <span class="value-display" id="speedValue">1x</span>
+                </div>
+            </div>
+
+            <div>
+                <label for="pitchSelect">Pitch:</label>
+                <div class="slider-group">
+                    <input type="range" id="pitchSelect" min="0.5" max="2" step="0.1" value="1">
+                    <span class="value-display" id="pitchValue">1x</span>
+                </div>
+            </div>
+
+            <div>
+                <label for="rateSelect">Rate:</label>
+                <div class="slider-group">
+                    <input type="range" id="rateSelect" min="0.5" max="2" step="0.1" value="1">
+                    <span class="value-display" id="rateValue">1x</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="buttons">
+            <button class="btn-speak" id="speakBtn">▶ Speak</button>
+            <button class="btn-pause" id="pauseBtn" disabled>⏸ Pause</button>
+            <button class="btn-resume" id="resumeBtn" disabled>▶ Resume</button>
+            <button class="btn-stop" id="stopBtn" disabled>⏹ Stop</button>
+        </div>
+
+        <div class="status" id="status"></div>
+    </div>
+
+    <script>
+        const textInput = document.getElementById('textInput');
+        const voiceSelect = document.getElementById('voiceSelect');
+        const speedSelect = document.getElementById('speedSelect');
+        const pitchSelect = document.getElementById('pitchSelect');
+        const rateSelect = document.getElementById('rateSelect');
+        const speedValue = document.getElementById('speedValue');
+        const pitchValue = document.getElementById('pitchValue');
+        const rateValue = document.getElementById('rateValue');
+        const speakBtn = document.getElementById('speakBtn');
+        const pauseBtn = document.getElementById('pauseBtn');
+        const resumeBtn = document.getElementById('resumeBtn');
+        const stopBtn = document.getElementById('stopBtn');
+        const status = document.getElementById('status');
+
+        const synth = window.speechSynthesis;
+        let utterance;
+        let isPaused = false;
+
+        // Populate voices
+        function populateVoices() {
+            const voices = synth.getVoices();
+            voiceSelect.innerHTML = '';
+            voices.forEach((voice, index) => {
+                const option = document.createElement('option');
+                option.value = index;
+                option.textContent = `${voice.name} (${voice.lang})`;
+                voiceSelect.appendChild(option);
+            });
+        }
+
+        populateVoices();
+        synth.onvoiceschanged = populateVoices;
+
+        // Update slider values
+        speedSelect.addEventListener('input', (e) => {
+            speedValue.textContent = parseFloat(e.target.value).toFixed(1) + 'x';
+        });
+
+        pitchSelect.addEventListener('input', (e) => {
+            pitchValue.textContent = parseFloat(e.target.value).toFixed(1) + 'x';
+        });
+
+        rateSelect.addEventListener('input', (e) => {
+            rateValue.textContent = parseFloat(e.target.value).toFixed(1) + 'x';
+        });
+
+        // Speak function
+        speakBtn.addEventListener('click', () => {
+            if (!textInput.value.trim()) {
+                showStatus('Please enter some text!', 'stopped');
+                return;
+            }
+
+            if (synth.speaking) {
+                synth.cancel();
+            }
+
+            utterance = new SpeechSynthesisUtterance(textInput.value);
+            utterance.voice = synth.getVoices()[voiceSelect.value];
+            utterance.rate = parseFloat(speedSelect.value);
+            utterance.pitch = parseFloat(pitchSelect.value);
+            utterance.volume = 1;
+
+            utterance.onstart = () => {
+                speakBtn.disabled = true;
+                pauseBtn.disabled = false;
+                stopBtn.disabled = false;
+                resumeBtn.disabled = true;
+                isPaused = false;
+                showStatus('Speaking...', 'speaking');
+            };
+
+            utterance.onend = () => {
+                speakBtn.disabled = false;
+                pauseBtn.disabled = true;
+                stopBtn.disabled = true;
+                resumeBtn.disabled = true;
+                isPaused = false;
+                showStatus('Complete!', 'speaking');
+                setTimeout(() => hideStatus(), 2000);
+            };
+
+            utterance.onerror = (event) => {
+                showStatus(`Error: ${event.error}`, 'stopped');
+                speakBtn.disabled = false;
+                pauseBtn.disabled = true;
+                stopBtn.disabled = true;
+            };
+
+            synth.speak(utterance);
+        });
+
+        // Pause function
+        pauseBtn.addEventListener('click', () => {
+            if (synth.speaking && !isPaused) {
+                synth.pause();
+                isPaused = true;
+                pauseBtn.disabled = true;
+                resumeBtn.disabled = false;
+                showStatus('Paused', 'paused');
+            }
+        });
+
+        // Resume function
+        resumeBtn.addEventListener('click', () => {
+            if (isPaused) {
+                synth.resume();
+                isPaused = false;
+                pauseBtn.disabled = false;
+                resumeBtn.disabled = true;
+                showStatus('Speaking...', 'speaking');
+            }
+        });
+
+        // Stop function
+        stopBtn.addEventListener('click', () => {
+            synth.cancel();
+            speakBtn.disabled = false;
+            pauseBtn.disabled = true;
+            stopBtn.disabled = true;
+                resumeBtn.disabled = true;
+            isPaused = false;
+            showStatus('Stopped', 'stopped');
+            setTimeout(() => hideStatus(), 2000);
+        });
+
+        function showStatus(message, type) {
+            status.textContent = message;
+            status.className = `status active ${type}`;
+        }
+
+        function hideStatus() {
+            status.classList.remove('active');
+        }
+    </script>
+</body>
+</html>
